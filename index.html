@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>استوديو ثقة وانتشار DNS | DNS Trust &amp; Propagation Studio — المبرمج مرتضى</title>
+<meta name="description" content="فحص حي حقيقي لثقة DNS وانتشاره عبر ثلاثة محلّلات DoH: DNSSEC وCAA واتساق السجلات وTTL — المبرمج مرتضى / Programmer Mortada">
+<style>
+:root{--bg:#070b1a;--bg2:#0d1430;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.14);--txt:#eef2ff;--mut:#9fb0d8;--acc:#22d3ee;--acc2:#a78bfa;--grn:#34d399;--amb:#fbbf24;--red:#fb7185;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1100px 600px at 85% -10%,#1e2a6b 0,transparent 60%),radial-gradient(900px 500px at 0% 110%,#3b1163 0,transparent 55%),linear-gradient(160deg,var(--bg),var(--bg2));color:var(--txt);min-height:100vh;padding:18px 14px 110px}
+.wrap{max-width:1180px;margin:0 auto}
+a{color:var(--acc)}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px;animation:rise .6s ease both}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:62px;height:62px;border-radius:18px;background:linear-gradient(135deg,#0ea5e9,#7c3aed);display:grid;place-items:center;box-shadow:0 10px 30px rgba(56,189,248,.35);animation:floaty 4s ease-in-out infinite}
+.logo svg{width:38px;height:38px}
+.logo .pulse{transform-origin:center;animation:pulse 2.2s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(22px,4vw,34px);line-height:1.25;background:linear-gradient(90deg,#7dd3fc,#c4b5fd,#6ee7b7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.credit{font-weight:700;color:#fde68a}
+.btn{border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:10px 16px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600;transition:transform .18s,background .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.14);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#0e7490,#6d28d9);border:none}
+.btn:focus-visible,.chip:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:wait;transform:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px;backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(0,0,0,.35);animation:rise .6s ease both}
+.panel h2{font-size:19px;margin-bottom:6px;display:flex;gap:9px;align-items:center}
+.panel h2 .ic{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(167,139,250,.25));display:grid;place-items:center;font-size:16px;transition:transform .25s}
+.panel:hover h2 .ic{transform:rotate(-8deg) scale(1.12)}
+.hint{color:var(--mut);font-size:13px;line-height:1.7}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.controls input[type=text]{flex:1 1 260px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px 14px;font-size:16px;direction:ltr;text-align:left}
+.controls input:focus{outline:2px solid var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--mut);padding:11px 14px;min-height:44px;border-radius:999px;cursor:pointer;font-size:13px;direction:ltr;transition:all .18s}
+.chip:hover{color:var(--txt);border-color:var(--acc);transform:translateY(-2px)}
+.types{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.types label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);padding:11px 13px;min-height:44px;border-radius:999px;font-size:13px;cursor:pointer;direction:ltr;transition:all .18s}
+.types label:hover{border-color:var(--acc2)}
+.types input{accent-color:#22d3ee}
+.dash{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:center}
+@media(max-width:760px){.dash{grid-template-columns:1fr}}
+.gaugeBox{text-align:center}
+.gaugeBox svg{width:210px;height:210px;max-width:70vw}
+.gaugeNum{font-size:46px;font-weight:800}
+.gaugeLbl{color:var(--mut);font-size:13px;word-break:break-all;overflow-wrap:anywhere}
+#gaugeArc{transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1),stroke .4s}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
+.kpi{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:15px;padding:14px;transition:transform .2s,border-color .2s}
+.kpi:hover{transform:translateY(-4px);border-color:var(--acc)}
+.kpi .v{font-size:25px;font-weight:800;margin:4px 0 2px;word-break:break-word}
+.kpi .l{color:var(--mut);font-size:12.5px;line-height:1.5}
+.kpi .e{font-size:19px;display:inline-block;transition:transform .25s}
+.kpi:hover .e{transform:scale(1.3) rotate(-8deg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.barRow{display:grid;grid-template-columns:74px 1fr 44px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.barRow .nm{direction:ltr;text-align:end;font-weight:700}
+.barTrack{height:15px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}
+.barFill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#0891b2,#a78bfa);transition:width .9s cubic-bezier(.22,1,.36,1)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:start;vertical-align:top}
+th{color:var(--mut);font-weight:700;white-space:nowrap}
+td.mono,.mono{font-family:Consolas,monospace;direction:ltr;text-align:left;word-break:break-all}
+.tblWrap{overflow-x:auto}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.6}
+.b-grn{background:rgba(52,211,153,.18);color:#6ee7b7}.b-amb{background:rgba(251,191,36,.18);color:#fcd34d}.b-red{background:rgba(251,113,133,.18);color:#fda4af}.b-blu{background:rgba(34,211,238,.16);color:#7dd3fc}.b-gry{background:rgba(255,255,255,.1);color:var(--mut)}
+.finding{display:flex;gap:11px;padding:12px;border:1px solid var(--line);border-radius:13px;margin:10px 0;background:rgba(255,255,255,.04);animation:rise .45s ease both}
+.finding .fi{font-size:20px}
+.finding b{display:block;margin-bottom:3px}
+.finding p{color:var(--mut);font-size:13px;line-height:1.65}
+.filters{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.filters input,.filters select{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:9px 11px;font-size:16px}
+.filters input{flex:1 1 200px}
+.status{margin-top:12px;font-size:14px;min-height:22px}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--acc);border-radius:50%;animation:rot .7s linear infinite;vertical-align:-3px;margin-inline-end:7px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.histItem{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:rgba(255,255,255,.04)}
+footer{text-align:center;color:var(--mut);font-size:13px;line-height:1.9;margin-top:8px}
+.empty{color:var(--mut);text-align:center;padding:22px 10px;font-size:14px;line-height:1.8}
+/* Sabouna */
+#sabBtn{position:fixed;bottom:20px;inset-inline-end:20px;width:66px;height:66px;border-radius:50%;border:none;cursor:pointer;background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 55%,#991b1b);box-shadow:0 12px 32px rgba(239,68,68,.5);z-index:60;display:grid;place-items:center;transition:transform .2s}
+#sabBtn:hover{transform:scale(1.09) rotate(-4deg)}
+#sabBtn .eyes{display:flex;gap:13px}
+#sabBtn .eye{width:13px;height:17px;background:#fff;border-radius:50%;position:relative;overflow:hidden}
+#sabBtn .pupil{position:absolute;width:6.5px;height:6.5px;background:#111;border-radius:50%;left:3.2px;top:5px;transition:transform .08s linear}
+#sabPanel{position:fixed;bottom:98px;inset-inline-end:20px;width:min(380px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 130px));background:rgba(13,18,42,.97);border:1px solid var(--line);border-radius:20px;z-index:61;display:none;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6);transform-origin:bottom center}
+#sabPanel.open{display:flex;animation:pop .32s cubic-bezier(.22,1.4,.36,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(16px)}to{opacity:1;transform:none}}
+.sabHead{padding:14px 16px;background:linear-gradient(135deg,rgba(239,68,68,.3),rgba(124,58,237,.3));display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.sabHead button{background:none;border:none;color:var(--txt);font-size:19px;cursor:pointer;padding:10px 14px;min-width:44px;min-height:44px}
+#sabMsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:90px}
+.msg{max-width:88%;padding:10px 13px;border-radius:15px;font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;animation:rise .3s ease both}
+.msg.bot{background:rgba(255,255,255,.09);align-self:flex-start;border-start-start-radius:4px}
+.msg.me{background:linear-gradient(135deg,#0891b2,#7c3aed);align-self:flex-end;border-start-end-radius:4px}
+.sabQuick{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 10px}
+.sabQuick button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--mut);border-radius:999px;padding:10px 13px;min-height:40px;font-size:12px;cursor:pointer;transition:all .18s}
+.sabQuick button:hover{color:var(--txt);border-color:var(--red)}
+.sabForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.sabForm input{flex:1;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:11px;color:var(--txt);padding:10px 12px;font-size:16px;min-width:0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="5" fill="#fff"/><circle class="pulse" cx="24" cy="24" r="11" stroke="#7dd3fc" stroke-width="2.5"/><circle class="pulse" cx="24" cy="24" r="18" stroke="#c4b5fd" stroke-width="2" style="animation-delay:.7s"/><circle cx="24" cy="6" r="3" fill="#6ee7b7"/><circle cx="42" cy="24" r="3" fill="#fcd34d"/><circle cx="24" cy="42" r="3" fill="#fda4af"/></svg></div>
+    <div>
+      <h1 data-i18n="title"></h1>
+      <div class="sub"><span data-i18n="subtitle"></span><br><span class="credit">المبرمج مرتضى · Programmer Mortada</span></div>
+    </div>
+  </div>
+  <button class="btn" id="langBtn">English</button>
+</header>
+
+<section class="panel" aria-label="dashboard">
+  <h2><span class="ic">📊</span><span data-i18n="dashTitle"></span></h2>
+  <p class="hint" data-i18n="dashHint"></p>
+  <div class="dash" style="margin-top:14px">
+    <div class="gaugeBox">
+      <svg viewBox="0 0 200 200" role="img" aria-label="score gauge">
+        <circle cx="100" cy="100" r="84" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="15"/>
+        <circle id="gaugeArc" cx="100" cy="100" r="84" fill="none" stroke="#34d399" stroke-width="15" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8" transform="rotate(-90 100 100)"/>
+        <text id="gaugeNum" x="100" y="104" text-anchor="middle" fill="#eef2ff" class="gaugeNum">—</text>
+        <text id="gaugeLbl" x="100" y="130" text-anchor="middle" fill="#9fb0d8" font-size="13"></text>
+      </svg>
+      <div class="gaugeLbl" id="gaugeDomain">—</div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2><span class="ic">🌐</span><span data-i18n="scanTitle"></span></h2>
+  <p class="hint" data-i18n="scanHint"></p>
+  <div class="controls">
+    <input type="text" id="domain" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="domain">
+    <button class="btn primary" id="scanBtn"></button>
+    <button class="btn" id="exportJson"></button>
+    <button class="btn" id="exportCsv"></button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="types" id="types"></div>
+  <div class="status" id="status" role="status"></div>
+</section>
+
+<div class="grid2">
+  <section class="panel">
+    <h2><span class="ic">🧭</span><span data-i18n="matrixTitle"></span></h2>
+    <p class="hint" data-i18n="matrixHint"></p>
+    <div class="tblWrap" style="margin-top:12px"><table id="matrix"></table></div>
+  </section>
+  <section class="panel">
+    <h2><span class="ic">📈</span><span data-i18n="chartTitle"></span></h2>
+    <p class="hint" data-i18n="chartHint"></p>
+    <div id="chart" style="margin-top:10px"></div>
+    <div id="ttlBox" class="hint" style="margin-top:12px"></div>
+  </section>
+</div>
+
+<section class="panel">
+  <h2><span class="ic">🛡️</span><span data-i18n="findTitle"></span></h2>
+  <div id="findings"><div class="empty" data-i18n="noScan"></div></div>
+</section>
+
+<section class="panel">
+  <h2><span class="ic">🗂️</span><span data-i18n="recTitle"></span></h2>
+  <div class="filters">
+    <input type="text" id="q" aria-label="filter">
+    <select id="fType" aria-label="type filter"></select>
+    <select id="fRes" aria-label="resolver filter"></select>
+    <button class="btn" id="copyBtn"></button>
+  </div>
+  <div class="tblWrap"><table id="records"></table></div>
+</section>
+
+<section class="panel">
+  <h2><span class="ic">🕘</span><span data-i18n="histTitle"></span></h2>
+  <p class="hint" data-i18n="histHint"></p>
+  <div id="history" style="margin-top:10px"></div>
+</section>
+
+<section class="panel">
+  <h2><span class="ic">ℹ️</span><span data-i18n="howTitle"></span></h2>
+  <p class="hint" data-i18n="howBody" style="white-space:pre-line"></p>
+</section>
+
+<footer><span data-i18n="foot"></span><br><span class="credit">المبرمج مرتضى · Programmer Mortada</span></footer>
+</div>
+
+<button id="sabBtn" aria-label="Sabouna AI" aria-haspopup="dialog" aria-expanded="false" aria-controls="sabPanel"><span class="eyes"><span class="eye"><span class="pupil"></span></span><span class="eye"><span class="pupil"></span></span></span></button>
+<div id="sabPanel" role="dialog" aria-label="Sabouna AI">
+  <div class="sabHead"><span>🔴 <span data-i18n="sabName"></span></span><button id="sabClose" aria-label="close">✕</button></div>
+  <div id="sabMsgs" aria-live="polite"></div>
+  <div class="sabQuick" id="sabQuick"></div>
+  <form class="sabForm" id="sabForm"><input id="sabInput" autocomplete="off"><button class="btn primary" type="submit" id="sabSend"></button></form>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const TYPES=["A","AAAA","NS","MX","TXT","CAA","SOA","DS","DNSKEY","HTTPS"];
+const TYPE_NUM={A:1,NS:2,SOA:6,MX:15,TXT:16,AAAA:28,DS:43,DNSKEY:48,CAA:257,HTTPS:65};
+const NUM_TYPE={};Object.entries(TYPE_NUM).forEach(([k,v])=>NUM_TYPE[v]=k);NUM_TYPE[5]="CNAME";
+const RESOLVERS=[
+ {id:"cloudflare",name:"Cloudflare 1.1.1.1",url:(n,t)=>`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(n)}&type=${t}`},
+ {id:"google",name:"Google 8.8.8.8",url:(n,t)=>`https://dns.google/resolve?name=${encodeURIComponent(n)}&type=${t}`},
+ {id:"dnssb",name:"DNS.SB",url:(n,t)=>`https://doh.dns.sb/dns-query?name=${encodeURIComponent(n)}&type=${t}`}
+];
+const I={
+ar:{title:"استوديو ثقة وانتشار DNS",subtitle:"فحص حي حقيقي عبر ثلاثة محلّلات DNS-over-HTTPS — دفاعي وتحليلي فقط",dashTitle:"لوحة التحكم الحية",dashHint:"كل مؤشر محسوب من إجابات DNS الحقيقية التي تصل الآن من Cloudflare وGoogle وDNS.SB — لا أرقام زينة.",scanTitle:"فحص نطاق",scanHint:"أدخل نطاقاً تملكه أو تريد التحقق من إعداده الدفاعي. تُرسل الاستعلامات فقط إلى محلّلات DoH العامة الثلاثة، ولا يُطلب أي كلمة مرور أبداً.",scan:"🔍 افحص الآن",scanning:"جارٍ الاستعلام الحي…",exportJson:"⬇ JSON",exportCsv:"⬇ CSV",copy:"📋 نسخ السجلات",copied:"تم النسخ ✓",matrixTitle:"مصفوفة الانتشار",matrixHint:"اتساق كل نوع سجل بين المحلّلات الثلاثة (تُتجاهل فروق TTL الطبيعية).",chartTitle:"السجلات حسب النوع",chartHint:"عدد السجلات الفريدة لكل نوع عبر المحلّلات.",findTitle:"نتائج الثقة والأمان",recTitle:"كل السجلات المستلمة",histTitle:"سجل الفحوصات",histHint:"يُحفظ محلياً على جهازك فقط (localStorage) لمقارنة الدرجات عبر الزمن.",howTitle:"كيف يعمل؟ وحدوده بصدق",howBody:"1) أدخل النطاق واضغط «افحص الآن».\n2) يُستعلم كل نوع سجل مختار من ثلاثة محلّلات DoH عامة حقيقية بالتوازي، ويُقاس زمن الاستجابة فعلياً.\n3) تُقارن مجموعات الإجابات بين المحلّلات لقياس الانتشار، ويُفحص علم AD (تحقق DNSSEC) وسجلات DS/DNSKEY وCAA وعدد خوادم NS وتنوّعها وTTL.\nحدود صادقة: هذا فحص من منظور محلّلات عامة، لا نقل منطقة (AXFR) ولا فحص للخادم الموثوق مباشرة؛ اختلاف TTL بين المحلّلات طبيعي، وغياب MX قد يكون مقصوداً إن لم تستخدم البريد. درجة الثقة شفافة: كل خصم مفسَّر في النتائج أدناه.",foot:"أداة دفاعية لتحليل إعداد DNS الخاص بك — لا اختراق ولا أدوات هجومية.",noScan:"لم يُفحص نطاق بعد — أدخل نطاقاً بالأعلى واضغط «افحص الآن».",score:"درجة الثقة",records:"سجل فريد",agreement:"اتساق الانتشار",dnssec:"تحقق DNSSEC (AD)",caa:"سجل CAA",ns:"خوادم NS",latency:"متوسط زمن الاستجابة",findings:"نتائج",yes:"نعم ✓",no:"لا ✗",ms:"مللي ثانية",filterPh:"ابحث في السجلات…",allTypes:"كل الأنواع",allRes:"كل المحلّلات",type:"النوع",resolver:"المحلّل",value:"القيمة",ttl:"TTL (ثانية)",statusCol:"الحالة",agree:"متفق",diff:"مختلف",nodata:"لا بيانات",error:"خطأ",nxdomain:"النطاق غير موجود (NXDOMAIN)",badDomain:"أدخل نطاقاً صحيحاً مثل example.com (بدون https:// وبدون مسار).",noTypes:"اختر نوع سجل واحداً على الأقل.",done:"اكتمل الفحص الحي",queries:"استعلاماً",failed:"فشل",ttlInfo:"أعلى TTL متبقٍّ مرصود لكل سجل فريد: الأدنى {min}ث · الوسيط {med}ث · الأعلى {max}ث (من {n} سجلاً فريداً). هذا عمر الكاش المتبقّي عند المحلّلات لا القيمة المُعدّة عند المزوّد، فلا يُخصم بسببه.",noHist:"لا فحوصات محفوظة بعد.",rescan:"إعادة فحص",del:"حذف",sabName:"صابونة AI",sabPh:"اسأل صابونة عن المشروع أو نتائجك…",send:"إرسال",thinking:"صابونة تفكّر…",sabHi:"أهلاً! أنا صابونة AI 🔴 أشرح لك هذا المشروع وأجيب عن نتائج فحصك الحالية من بياناتك الحقيقية. جرّب الأسئلة السريعة بالأسفل.",quick:["ما هذا المشروع؟","كيف أستخدمه؟","اشرح نتيجتي الحالية","ما هو DNSSEC وCAA؟"],noResults:"لا سجلات مطابقة — امسح البحث أو الفلاتر.",scanFirst:"افحص نطاقاً أولاً.",copyFail:"تعذّر النسخ في هذا المتصفح.",dnsUnavail:"تعذّر الوصول إلى محلّلات DNS — لا درجة ولا حكم على النطاق. تحقق من اتصالك وأعد الفحص.",partial:"درجة جزئية (أنواع غير مختارة لم تُفحص)",unavail:"عذراً، خدمة الأسئلة العامة غير متاحة حالياً. أسئلة المشروع وبياناتك ما زالت تعمل محلياً — جرّب سؤالاً عن نتيجتك أو DNSSEC."},
+en:{title:"DNS Trust & Propagation Studio",subtitle:"A real live check across three DNS-over-HTTPS resolvers — defensive & analytical only",dashTitle:"Live Dashboard",dashHint:"Every indicator is computed from real DNS answers arriving now from Cloudflare, Google and DNS.SB — no decorative numbers.",scanTitle:"Scan a domain",scanHint:"Enter a domain you own or want to verify defensively. Queries go only to the three public DoH resolvers; no password is ever asked.",scan:"🔍 Scan now",scanning:"Querying live…",exportJson:"⬇ JSON",exportCsv:"⬇ CSV",copy:"📋 Copy records",copied:"Copied ✓",matrixTitle:"Propagation Matrix",matrixHint:"Consistency of each record type across the three resolvers (normal TTL differences ignored).",chartTitle:"Records by Type",chartHint:"Unique records per type across resolvers.",findTitle:"Trust & Security Findings",recTitle:"All Received Records",histTitle:"Scan History",histHint:"Stored locally on your device only (localStorage) to compare scores over time.",howTitle:"How it works — and its honest limits",howBody:"1) Enter a domain and press “Scan now”.\n2) Each selected record type is queried in parallel from three real public DoH resolvers, with latency actually measured.\n3) Answer sets are compared across resolvers for propagation, and the AD flag (DNSSEC validation), DS/DNSKEY, CAA, NS count/diversity and TTLs are checked.\nHonest limits: this is a public-resolver viewpoint, not a zone transfer (AXFR) or a direct authoritative query; TTL differences between resolvers are normal, and missing MX may be intentional if you don't use mail. The trust score is transparent: every deduction is explained in the findings below.",foot:"A defensive tool to analyze your own DNS setup — no hacking, no offensive tooling.",noScan:"No domain scanned yet — enter one above and press “Scan now”.",score:"Trust score",records:"Unique records",agreement:"Propagation agreement",dnssec:"DNSSEC validated (AD)",caa:"CAA record",ns:"NS servers",latency:"Avg. response time",findings:"Findings",yes:"Yes ✓",no:"No ✗",ms:"ms",filterPh:"Search records…",allTypes:"All types",allRes:"All resolvers",type:"Type",resolver:"Resolver",value:"Value",ttl:"TTL (s)",statusCol:"Status",agree:"Agree",diff:"Differ",nodata:"No data",error:"Error",nxdomain:"Domain does not exist (NXDOMAIN)",badDomain:"Enter a valid domain like example.com (no https://, no path).",noTypes:"Select at least one record type.",done:"Live scan complete",queries:"queries",failed:"failed",ttlInfo:"Highest observed remaining TTL per unique record: min {min}s · median {med}s · max {max}s (from {n} unique records). This is remaining resolver cache life, not the configured value, so it never deducts points.",noHist:"No saved scans yet.",rescan:"Re-scan",del:"Delete",sabName:"Sabouna AI",sabPh:"Ask Sabouna about the project or your results…",send:"Send",thinking:"Sabouna is thinking…",sabHi:"Hi! I'm Sabouna AI 🔴 I explain this project and answer about your current scan from your real data. Try the quick questions below.",quick:["What is this project?","How do I use it?","Explain my current result","What are DNSSEC and CAA?"],noResults:"No matching records — clear search or filters.",scanFirst:"Scan a domain first.",copyFail:"Copy failed in this browser.",dnsUnavail:"Could not reach the DNS resolvers — no score and no verdict on the domain. Check your connection and re-scan.",partial:"Partial score (unselected types not checked)",unavail:"Sorry, the general-questions service is currently unavailable. Project and data questions still work locally — try asking about your result or DNSSEC."}
+};
+let lang=localStorage.getItem("dnsTrustLang")||"ar";
+let S=null; // scan state
+const t=k=>I[lang][k]||k;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function normIPv6(v){try{let[a,b]=v.split("::");let L=a?a.split(":"):[],R=b!==undefined?(b?b.split(":"):[]):null;let parts=R===null?L:[...L,...Array(8-L.length-R.length).fill("0"),...R];return parts.map(x=>parseInt(x||"0",16).toString(16)).join(":")}catch(e){return v}}
+function normVal(type,v){
+  let s=String(v).trim();
+  if(type==="TXT"){s=s.replace(/"\s+"/g,"").replace(/"/g,"").replace(/\\;/g,";");return s}
+  if(type==="DNSKEY"||type==="DS"){return s.replace(/\s+/g," ").split(" ").map((x,i)=>i<3?x:x.replace(/\s/g,"")).join(" ")}
+  s=s.toLowerCase().replace(/"/g,"").replace(/\s+/g," ").trim();
+  if(type==="AAAA")return normIPv6(s);
+  if(type==="MX"){const m=s.match(/^(\d+)\s+(.*)$/);if(m)return parseInt(m[1],10)+" "+m[2].replace(/\.$/,"")}
+  if(type==="HTTPS"){const parts=s.split(" ");const head=parts.slice(0,2).map(x=>x==="."?".":x.replace(/\.$/,""));const params=parts.slice(2).sort();return [...head,...params].join(" ")}
+  return s.replace(/\s*\.\s*(?=\s|$)/g," ").trim().replace(/\.$/,"");
+}
+function validDomain(d){return /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,}|xn--[a-z0-9-]{2,})$/i.test(d)}
+async function doh(resolver,name,type){
+  const t0=performance.now();const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch(resolver.url(name,type),{headers:{accept:"application/dns-json"},signal:ctl.signal});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();
+    const st=j.Status;const err=(st!==0&&st!==3)?("DNS status "+st):null;return {resolver:resolver.id,type,status:st,ad:!!j.AD,answers:err?[]:(j.Answer||[]).filter(a=>a.type===TYPE_NUM[type]).map(a=>({name:a.name,type,ttl:Number(a.TTL)||0,data:String(a.data)})),latency:Math.round(performance.now()-t0),error:err};
+  }catch(e){return {resolver:resolver.id,type,status:null,ad:false,answers:[],latency:Math.round(performance.now()-t0),error:String(e.message||e)}}
+  finally{clearTimeout(to)}
+}
+function analyze(domain,results,types){
+  const perType={};let agreeTypes=0,checkedTypes=0;
+  types.forEach(type=>{
+    const rs=results.filter(r=>r.type===type);
+    const ok=rs.filter(r=>!r.error);
+    const sets=ok.map(r=>JSON.stringify([r.status,[...new Set(r.answers.map(a=>normVal(a.type,a.data)))].sort()]));
+    const uniq=[...new Set(rs.flatMap(r=>r.answers.map(a=>normVal(a.type,a.data))))];
+    const anyData=uniq.length>0;
+    const agree=ok.length>1?sets.every(s=>s===sets[0]):null;
+    if(agree!==null&&anyData){checkedTypes++;if(agree)agreeTypes++}
+    perType[type]={rs,uniq,anyData,agree,okCount:ok.length,unknown:ok.length===0};
+  });
+  const allRecs=[];const seen=new Set();const ttlByRec={};
+  results.forEach(r=>r.answers.forEach(a=>{const k=a.type+"|"+normVal(a.type,a.data);ttlByRec[k]=Math.max(ttlByRec[k]||0,a.ttl);if(!seen.has(k)){seen.add(k);allRecs.push({...a,resolver:r.resolver})}}));
+  const okRes=new Set(results.filter(r=>!r.error).map(r=>r.resolver));
+  const nxRes=new Set(results.filter(r=>r.status===3).map(r=>r.resolver));
+  const nx=nxRes.size>=2&&allRecs.length===0;
+  const unavailable=results.every(r=>r.error);
+  const adAny=results.some(r=>r.ad);
+  const has=t2=>!!(perType[t2]&&perType[t2].anyData);
+  const known=t2=>types.includes(t2)&&perType[t2]&&!perType[t2].unknown;
+  const labels=domain.split(".");
+  const SLD=["co.uk","org.uk","com.au","net.au","co.nz","com.br","co.jp","co.kr","com.tr","com.eg","com.sa","co.in","com.mx","com.ar","co.za"];
+  const apexLabels=SLD.some(s=>domain.endsWith("."+s))?3:2;
+  const isSub=labels.length>apexLabels;
+  const nsVals=perType.NS?perType.NS.uniq:[];
+  const nsSuffixes=new Set(nsVals.map(v=>{const p=v.split(".");return SLD.some(s=>v.endsWith("."+s))?p.slice(-3).join("."):p.slice(-2).join(".")}));
+  const caaVals=perType.CAA?perType.CAA.uniq:[];
+  const caaIssue=caaVals.some(v=>/^\d+\s+issue(wild)?\s/.test(v));
+  const ttls=Object.values(ttlByRec).sort((a,b)=>a-b);
+  const lat=results.filter(r=>!r.error).map(r=>r.latency);
+  const avgLat=lat.length?Math.round(lat.reduce((a,b)=>a+b,0)/lat.length):null;
+  const agreement=checkedTypes?Math.round(agreeTypes/checkedTypes*100):null;
+  const F=[];let score=100;
+  const add=(sev,ded,arT,arB,enT,enB)=>{score-=ded;F.push({sev,ded,arT,arB,enT,enB})};
+  if(unavailable){score=null;F.push({sev:"red",ded:0,arT:"تعذّر الوصول إلى محلّلات DNS",arB:"فشلت كل الاستعلامات (شبكة/مهلة/حجب) — هذا ليس عيباً في النطاق، فلا درجة ولا حكم. تحقق من اتصالك وأعد الفحص.",enT:"DNS resolvers unreachable",enB:"Every query failed (network/timeout/blocking) — this is not a domain fault, so no score and no verdict. Check your connection and re-scan."})}
+  else if(nx){score=0;F.push({sev:"red",ded:100,arT:"النطاق غير موجود (NXDOMAIN)",arB:"أجابت أغلبية المحلّلات بأن النطاق غير موجود ولا توجد سجلات. تحقق من الإملاء أو أن النطاق مسجّل ومنشور.",enT:"Domain does not exist (NXDOMAIN)",enB:"A majority of resolvers answered NXDOMAIN with no records. Check spelling, or that it is registered and delegated."})}
+  else{
+    if(okRes.size<3)add("amb",0,"محلّل أو أكثر لم يرد",`ردّ ${okRes.size} من 3 محلّلات فقط — النتائج جزئية والاتساق محسوب من الردود الواصلة. أعد الفحص للتأكد.`,"One or more resolvers did not answer",`Only ${okRes.size} of 3 resolvers answered — results are partial and agreement uses the answers received. Re-scan to confirm.`);
+    if(nxRes.size===1)add("amb",5,"محلّل واحد يقول NXDOMAIN والباقي يجيب","تعارض انتشار/كاش قديم عند محلّل واحد — لا يُحكم على النطاق بالعدم ما دامت الأغلبية تجيب بسجلات.","One resolver says NXDOMAIN, others answer","A propagation/stale-cache conflict at one resolver — the domain is not declared nonexistent while the majority answers with records.");
+    if(isSub)add("gry",0,"هذا نطاق فرعي","سجلات NS/SOA/DS تخص قمة النطاق عادة وCAA قد يُورث من الأب، لذا لا تُخصم نقاط لغيابها هنا. افحص القمة لحكم كامل.","This is a subdomain","NS/SOA/DS usually live at the apex and CAA may be inherited from the parent, so their absence here deducts nothing. Scan the apex for a full verdict.");
+    if(types.length<TYPES.length)add("gry",0,"درجة جزئية","لم تختر كل أنواع السجلات، فالدرجة تخص الأنواع المفحوصة فقط ولا تقارن بفحص كامل.","Partial score","Not all record types were selected, so the score covers only checked types and is not comparable to a full scan.");
+    if(known("A")&&!has("A"))add("red",25,"لا سجل A","لا يوجد عنوان IPv4 للنطاق — الموقع لن يُفتح عبر IPv4. أضف سجل A عند مزوّد DNS.","No A record","No IPv4 address — the site won't load over IPv4. Add an A record at your DNS provider.");
+    if(!adAny)add("amb",20,"DNSSEC غير مُتحقَّق منه (لا علم AD)","لم يُرجع أي محلّل علم AD، أي لا تحقق DNSSEC فعّال. فعّل DNSSEC عند المسجّل/المزوّد لحماية الزوار من تزييف DNS.","DNSSEC not validated (no AD flag)","No resolver returned the AD flag, so DNSSEC validation is not effective. Enable DNSSEC at your registrar/provider to protect visitors from DNS spoofing.");
+    else F.push({sev:"grn",ded:0,arT:"DNSSEC مُتحقَّق منه ✓",arB:"أرجع محلّل واحد على الأقل علم AD — إجاباته موقّعة ومُتحقَّق منها.",enT:"DNSSEC validated ✓",enB:"At least one resolver returned the AD flag — its answers are signed and validated."});
+    if(!isSub&&known("DS")&&!has("DS"))add("amb",10,"لا سجل DS عند الأب","غياب DS يعني سلسلة ثقة DNSSEC غير مكتملة من جهة السجل الأب (يُحتسب مع غياب AD كمجموع −30 لأنهما وجهان لانقطاع السلسلة).","No DS record at parent","Missing DS means the DNSSEC chain of trust is incomplete at the parent (counted with missing AD as −30 total, two faces of the broken chain).");
+    if(!isSub&&known("CAA")&&!caaIssue)add("amb",15,has("CAA")?"CAA بلا issue/issuewild":"لا سجل CAA","بدون CAA من نوع issue/issuewild تستطيع أي جهة إصدار شهادات طلب شهادة لنطاقك (iodef وحده للإبلاغ فقط). أضف issue يحدّد جهة الإصدار المسموحة (مثل letsencrypt.org).",has("CAA")?"CAA without issue/issuewild":"No CAA record","Without an issue/issuewild CAA, any CA may issue for your domain (iodef alone is only reporting). Add an issue record naming your allowed CA (e.g. letsencrypt.org).");
+    else if(caaIssue)F.push({sev:"grn",ded:0,arT:"CAA يقيّد الإصدار ✓",arB:"يوجد سجل CAA من نوع issue/issuewild يقيّد جهات إصدار الشهادات.",enT:"CAA restricts issuance ✓",enB:"An issue/issuewild CAA record restricts certificate authorities."});
+    if(!isSub&&known("NS")){
+      if(nsVals.length<2)add("red",15,"خوادم NS أقل من اثنين","نقطة فشل واحدة: إن تعطل خادم الأسماء الوحيد اختفى نطاقك. استخدم خادمين على الأقل.","Fewer than two NS servers","Single point of failure: if the only nameserver dies, your domain vanishes. Use at least two.");
+      else if(nsSuffixes.size===1)add("amb",5,"كل خوادم NS تحت نطاق أسماء واحد","كل خوادم الأسماء تحت نفس نطاق المزوّد ظاهرياً — عطل عنده قد يُسقط النطاق. فكّر بـ Secondary DNS عند مزوّد ثانٍ.","All NS under one nameserver domain","All nameservers appear under one provider domain — its outage may drop the domain. Consider secondary DNS at a second provider.");
+      else F.push({sev:"grn",ded:0,arT:"تنوّع NS جيد ✓",arB:`${nsVals.length} خادم أسماء عبر ${nsSuffixes.size} نطاقات أسماء.`,enT:"Good NS diversity ✓",enB:`${nsVals.length} nameservers across ${nsSuffixes.size} nameserver domains.`});
+    }
+    if(known("AAAA")&&!has("AAAA"))add("gry",0,"لا سجل AAAA (IPv6) — معلومة","النطاق لا يُفتح عبر IPv6. أضف AAAA إن كان خادمك يدعمه. لا خصم: قد يكون مقصوداً.","No AAAA (IPv6) — info","The domain isn't reachable over IPv6. Add AAAA if your server supports it. No deduction: may be intentional.");
+    if(known("MX")&&!has("MX"))add("gry",0,"لا سجل MX — معلومة","لا بريد وارد لهذا النطاق — طبيعي إن لم تستخدم بريداً عليه. لا خصم.","No MX record — info","No inbound mail for this domain — fine if you don't use mail on it. No deduction.");
+    if(!isSub&&known("SOA")&&!has("SOA"))add("amb",10,"لا سجل SOA","غياب SOA غير طبيعي لنطاق منشور — تحقق من تفويض المنطقة عند المزوّد.","No SOA record","Missing SOA is abnormal for a delegated domain — check zone delegation at your provider.");
+    if(agreement!==null&&agreement<100)add("amb",Math.round((100-agreement)/5),"اختلاف انتشار بين المحلّلات",`اتفاق ${agreement}% فقط على الأنواع ذات البيانات — قد يكون تغييراً حديثاً ينتشر، أو كاشاً قديماً، أو GeoDNS/CDN مشروعاً يعطي إجابات مختلفة حسب الموقع. راجع المصفوفة.`,"Propagation differs between resolvers",`Only ${agreement}% agreement on types with data — a recent change still spreading, stale cache, or legitimate GeoDNS/CDN answering differently by location. See the matrix.`);
+  }
+  if(score!==null)score=Math.max(0,Math.min(100,score));
+  return {domain,at:new Date().toISOString(),types,results,perType,allRecs,nx,unavailable,isSub,adAny,hasCAA:caaIssue,nsCount:nsVals.length,ttls,avgLat,agreement,findings:F,score,okResolvers:okRes.size};
+}
+function kpi(e,v,l){return `<div class="kpi"><span class="e">${e}</span><div class="v">${v}</div><div class="l">${l}</div></div>`}
+function render(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+  $("langBtn").textContent=lang==="ar"?"English":"العربية";
+  $("scanBtn").textContent=t("scan");$("exportJson").textContent=t("exportJson");$("exportCsv").textContent=t("exportCsv");
+  $("copyBtn").textContent=t("copy");$("q").placeholder=t("filterPh");$("sabInput").placeholder=t("sabPh");$("sabSend").textContent=t("send");
+  $("gaugeLbl").textContent=t("score");
+  $("sabQuick").innerHTML=I[lang].quick.map(q=>`<button type="button">${esc(q)}</button>`).join("");
+  $("sabQuick").querySelectorAll("button").forEach(b=>b.onclick=()=>askSab(b.textContent));
+  renderDash();renderMatrix();renderChart();renderFindings();renderRecords();renderHistory();fillFilters();renderStatus();
+}
+function renderDash(){
+  const arc=$("gaugeArc");
+  if(!S){$("gaugeNum").textContent="—";$("gaugeDomain").textContent="—";arc.style.strokeDashoffset=527.8;
+    $("kpis").innerHTML=kpi("🛡️","—",t("score"))+kpi("🗂️","—",t("records"))+kpi("🧭","—",t("agreement"))+kpi("🔐","—",t("dnssec"))+kpi("📜","—",t("caa"))+kpi("🌐","—",t("ns"))+kpi("⚡","—",t("latency"))+kpi("🔎","—",t("findings"));return}
+  $("gaugeNum").textContent=S.score===null?"—":S.score;$("gaugeDomain").textContent=S.domain+(S.types.length<TYPES.length?" · "+t("partial"):"");
+  arc.style.strokeDashoffset=S.score===null?527.8:527.8*(1-S.score/100);
+  arc.style.stroke=S.score===null?"#64748b":S.score>=80?"#34d399":S.score>=55?"#fbbf24":"#fb7185";
+  $("kpis").innerHTML=
+    kpi("🛡️",S.score===null?"—":S.score+"/100",t("score"))+
+    kpi("🗂️",S.allRecs.length,t("records"))+
+    kpi("🧭",S.agreement===null?"—":S.agreement+"%",t("agreement"))+
+    kpi("🔐",S.adAny?t("yes"):t("no"),t("dnssec"))+
+    kpi("📜",S.types.includes("CAA")?(S.hasCAA?t("yes"):t("no")):"—",t("caa"))+
+    kpi("🌐",S.types.includes("NS")?S.nsCount:"—",t("ns"))+
+    kpi("⚡",S.avgLat===null?"—":S.avgLat+" "+t("ms"),t("latency"))+
+    kpi("🔎",S.findings.length,t("findings"));
+}
+function renderMatrix(){
+  const head=`<tr><th>${t("type")}</th>${RESOLVERS.map(r=>`<th>${esc(r.name)}</th>`).join("")}<th>${t("statusCol")}</th></tr>`;
+  if(!S){$("matrix").innerHTML=head+`<tr><td colspan="5" class="empty">${t("noScan")}</td></tr>`;return}
+  $("matrix").innerHTML=head+S.types.map(type=>{
+    const p=S.perType[type];
+    const cells=RESOLVERS.map(rv=>{const r=p.rs.find(x=>x.resolver===rv.id);
+      if(!r)return "<td>—</td>";if(r.error)return `<td><span class="badge b-red">${t("error")}</span></td>`;
+      if(r.status===3)return `<td><span class="badge b-red">NXDOMAIN</span></td>`;
+      return `<td>${r.answers.length?`<span class="badge b-blu">${r.answers.length}</span>`:`<span class="badge b-gry">${t("nodata")}</span>`} <span class="hint">${r.latency} ${t("ms")}${r.ad?" · AD✓":""}</span></td>`}).join("");
+    const st=p.agree===null?`<span class="badge b-gry">—</span>`:p.agree?(p.anyData?`<span class="badge b-grn">${t("agree")} ✓</span>`:`<span class="badge b-gry">${t("nodata")}</span>`):`<span class="badge b-amb">${t("diff")} ⚠</span>`;
+    return `<tr><td class="mono"><b>${type}</b></td>${cells}<td>${st}</td></tr>`;
+  }).join("");
+}
+function renderChart(){
+  if(!S){$("chart").innerHTML=`<div class="empty">${t("noScan")}</div>`;$("ttlBox").textContent="";return}
+  const counts=S.types.map(type=>[type,S.perType[type].uniq.length]);
+  const max=Math.max(1,...counts.map(c=>c[1]));
+  $("chart").innerHTML=counts.map(([type,n])=>`<div class="barRow"><span class="nm">${type}</span><div class="barTrack"><div class="barFill" data-w="${n/max*100}"></div></div><span>${n}</span></div>`).join("");
+  requestAnimationFrame(()=>document.querySelectorAll(".barFill").forEach(b=>b.style.width=b.dataset.w+"%"));
+  if(S.ttls.length){const med=S.ttls.length%2?S.ttls[(S.ttls.length-1)/2]:Math.round((S.ttls[S.ttls.length/2-1]+S.ttls[S.ttls.length/2])/2);
+    $("ttlBox").textContent=t("ttlInfo").replace("{min}",S.ttls[0]).replace("{med}",med).replace("{max}",S.ttls[S.ttls.length-1]).replace("{n}",S.ttls.length)}
+  else $("ttlBox").textContent=t("noResults");
+}
+function renderFindings(){
+  if(!S){$("findings").innerHTML=`<div class="empty">${t("noScan")}</div>`;return}
+  const icon={grn:"✅",amb:"⚠️",red:"🚨",gry:"ℹ️"};
+  $("findings").innerHTML=S.findings.map(f=>`<div class="finding"><span class="fi">${icon[f.sev]}</span><div><b>${esc(lang==="ar"?f.arT:f.enT)} ${f.ded?`<span class="badge b-${f.sev}">−${f.ded}</span>`:""}</b><p>${esc(lang==="ar"?f.arB:f.enB)}</p></div></div>`).join("")||`<div class="empty">—</div>`;
+}
+function fillFilters(){
+  const curT=$("fType").value,curR=$("fRes").value;
+  $("fType").innerHTML=`<option value="">${t("allTypes")}</option>`+TYPES.map(x=>`<option>${x}</option>`).join("");
+  $("fRes").innerHTML=`<option value="">${t("allRes")}</option>`+RESOLVERS.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("");
+  $("fType").value=curT;$("fRes").value=curR;
+}
+function visibleRecords(){
+  if(!S)return[];
+  const q=$("q").value.trim().toLowerCase(),ft=$("fType").value,fr=$("fRes").value;
+  const rows=[];
+  S.results.forEach(r=>r.answers.forEach(a=>{
+    if(ft&&a.type!==ft)return;if(fr&&r.resolver!==fr)return;
+    if(q&&!(a.data.toLowerCase().includes(q)||a.type.toLowerCase().includes(q)||r.resolver.includes(q)||String(a.ttl)===q))return;
+    rows.push({type:a.type,resolver:r.resolver,ttl:a.ttl,data:a.data});
+  }));
+  return rows.sort((a,b)=>a.type.localeCompare(b.type)||a.data.localeCompare(b.data));
+}
+function renderRecords(){
+  const head=`<tr><th>${t("type")}</th><th>${t("resolver")}</th><th>${t("ttl")}</th><th>${t("value")}</th></tr>`;
+  if(!S){$("records").innerHTML=head+`<tr><td colspan="4" class="empty">${t("noScan")}</td></tr>`;return}
+  const rows=visibleRecords();
+  $("records").innerHTML=head+(rows.length?rows.map(r=>`<tr><td class="mono"><b>${r.type}</b></td><td>${esc(RESOLVERS.find(x=>x.id===r.resolver).name)}</td><td class="mono">${esc(r.ttl)}</td><td class="mono">${esc(r.data)}</td></tr>`).join(""):`<tr><td colspan="4" class="empty">${t("noResults")}</td></tr>`);
+}
+function getHist(){try{const v=JSON.parse(localStorage.getItem("dnsTrustHist")||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x.domain==="string"&&typeof x.score==="number"):[]}catch(e){return[]}}
+function setHist(v){try{localStorage.setItem("dnsTrustHist",JSON.stringify(v))}catch(e){}}
+function renderHistory(){
+  const h=getHist();
+  $("history").innerHTML=h.length?h.map((x,i)=>`<div class="histItem"><span class="mono"><b>${esc(x.domain)}</b></span><span class="badge ${x.score>=80?"b-grn":x.score>=55?"b-amb":"b-red"}">${esc(x.score)}/100</span><span class="hint">${esc(new Date(x.at).toLocaleString(lang==="ar"?"ar-IQ":"en-GB"))}</span><span><button class="btn" data-rescan="${i}">${t("rescan")}</button> <button class="btn" data-del="${i}">${t("del")}</button></span></div>`).join(""):`<div class="empty">${t("noHist")}</div>`;
+  $("history").querySelectorAll("[data-rescan]").forEach(b=>b.onclick=()=>{$("domain").value=getHist()[+b.dataset.rescan].domain;scan()});
+  $("history").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const hh=getHist();hh.splice(+b.dataset.del,1);setHist(hh);renderHistory()});
+}
+let scanning=false,statusState=null;
+function renderStatus(){if(!statusState)return;const s=statusState;
+  if(s.kind==="bad")$("status").innerHTML=`<span class="badge b-red">${t("badDomain")}</span>`;
+  else if(s.kind==="notypes")$("status").innerHTML=`<span class="badge b-red">${t("noTypes")}</span>`;
+  else if(s.kind==="scanning")$("status").innerHTML=`<span class="spin"></span>${t("scanning")} <span class="mono">${esc(s.domain)}</span> (${s.n} ${t("queries")})`;
+  else if(s.kind==="nx")$("status").innerHTML=`<span class="badge b-red">${t("nxdomain")}</span>`;
+  else if(s.kind==="unavail")$("status").innerHTML=`<span class="badge b-red">${t("dnsUnavail")}</span> <span class="hint">${s.total} ${t("queries")} · ${s.failed} ${t("failed")}</span>`;
+  else if(s.kind==="done")$("status").innerHTML=`<span class="badge b-grn">✓ ${t("done")}</span> <span class="hint">${s.total} ${t("queries")}${s.failed?` · ${s.failed} ${t("failed")}`:""} · ${esc(s.time)}</span>`;
+}
+async function scan(){
+  if(scanning)return;
+  const domain=$("domain").value.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/\/.*$/,"").replace(/:\d+$/,"").replace(/\?[^/]*$/,"").replace(/\.$/,"");
+  const types=TYPES.filter(x=>$("type-"+x).checked);
+  if(!validDomain(domain)){statusState={kind:"bad"};renderStatus();return}
+  if(!types.length){statusState={kind:"notypes"};renderStatus();return}
+  $("domain").value=domain;scanning=true;$("scanBtn").disabled=true;
+  statusState={kind:"scanning",domain,n:types.length*3};renderStatus();
+  const jobs=[];types.forEach(type=>RESOLVERS.forEach(r=>jobs.push(doh(r,domain,type))));
+  const results=await Promise.all(jobs);
+  S=analyze(domain,results,types);
+  const failed=results.filter(r=>r.error).length;
+  statusState=S.unavailable?{kind:"unavail",total:results.length,failed}:S.nx?{kind:"nx"}:{kind:"done",total:results.length,failed,time:new Date().toLocaleTimeString(lang==="ar"?"ar-IQ":"en-GB")};
+  if(S.score!==null){const h=getHist().filter(x=>x.domain!==domain);h.unshift({domain,score:S.score,at:S.at});setHist(h.slice(0,20))}
+  scanning=false;$("scanBtn").disabled=false;render();renderStatus();
+}
+function download(name,content,mime){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$("exportJson").onclick=()=>{if(!S){statusState={kind:"bad"};$("status").innerHTML=`<span class="badge b-amb">${t("scanFirst")}</span>`;return}download(S.domain+"-dns-trust.json",JSON.stringify({domain:S.domain,at:S.at,score:S.score,agreement:S.agreement,dnssecValidated:S.adAny,caa:S.hasCAA,nsCount:S.nsCount,avgLatencyMs:S.avgLat,findings:S.findings.map(f=>({severity:f.sev,deduction:f.ded,title:lang==="ar"?f.arT:f.enT})),records:S.results.flatMap(r=>r.answers.map(a=>({type:a.type,resolver:r.resolver,ttl:a.ttl,data:a.data}))),by:"Programmer Mortada / المبرمج مرتضى"},null,2),"application/json")};
+$("exportCsv").onclick=()=>{if(!S){$("status").innerHTML=`<span class="badge b-amb">${t("scanFirst")}</span>`;return}const rows=[["type","resolver","ttl","data"]];S.results.forEach(r=>r.answers.forEach(a=>{let d=String(a.data);if(/^[=+\-@\t\r]/.test(d))d="'"+d;rows.push([a.type,r.resolver,a.ttl,'"'+d.replace(/"/g,'""')+'"'])}));download(S.domain+"-dns-records.csv","\ufeff"+rows.map(r=>r.join(",")).join("\r\n"),"text/csv")};
+$("copyBtn").onclick=async()=>{const rows=visibleRecords();if(!rows.length){$("copyBtn").textContent=t("scanFirst");setTimeout(()=>$("copyBtn").textContent=t("copy"),1600);return}try{await navigator.clipboard.writeText(rows.map(r=>`${r.type}\t${r.resolver}\t${r.ttl}\t${String(r.data).replace(/[\t\r\n]+/g," ")}`).join("\n"));$("copyBtn").textContent=t("copied")}catch(e){$("copyBtn").textContent=t("copyFail")}setTimeout(()=>$("copyBtn").textContent=t("copy"),1600)};
+$("scanBtn").onclick=scan;
+$("domain").addEventListener("keydown",e=>{if(e.key==="Enter")scan()});
+["q","fType","fRes"].forEach(id=>$(id).addEventListener("input",renderRecords));
+$("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";localStorage.setItem("dnsTrustLang",lang);render();sabReset()};
+$("chips").innerHTML=["example.com","cloudflare.com","github.com","google.com","wikipedia.org"].map(d=>`<button class="chip" type="button">${d}</button>`).join("");
+$("chips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("domain").value=c.textContent;scan()});
+$("types").innerHTML=TYPES.map(x=>`<label><input type="checkbox" id="type-${x}" checked> ${x}</label>`).join("");
+/* Sabouna */
+const pupils=document.querySelectorAll("#sabBtn .pupil");
+function trackEyes(x,y){const r=$("sabBtn").getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const ang=Math.atan2(y-cy,x-cx);const d=Math.min(3.4,Math.hypot(x-cx,y-cy)/60);pupils.forEach(p=>p.style.transform=`translate(${Math.cos(ang)*d}px,${Math.sin(ang)*d}px)`)}
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(!reduceMotion){document.addEventListener("pointermove",e=>trackEyes(e.clientX,e.clientY));document.addEventListener("pointerdown",e=>trackEyes(e.clientX,e.clientY))}
+if(!reduceMotion){document.addEventListener("touchmove",e=>{if(e.touches[0])trackEyes(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});document.addEventListener("touchstart",e=>{if(e.touches[0])trackEyes(e.touches[0].clientX,e.touches[0].clientY)},{passive:true})}
+let sabHist=[];
+function sabMsg(text,me){const d=document.createElement("div");d.className="msg "+(me?"me":"bot");d.textContent=text;$("sabMsgs").appendChild(d);$("sabMsgs").scrollTop=$("sabMsgs").scrollHeight;return d}
+function sabReset(){$("sabMsgs").innerHTML="";sabHist=[];sabMsg(t("sabHi"))}
+$("sabBtn").onclick=()=>{const open=$("sabPanel").classList.toggle("open");$("sabBtn").setAttribute("aria-expanded",open);if(open){if(!$("sabMsgs").children.length)sabReset();$("sabInput").focus()}};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sabPanel").classList.contains("open")){$("sabPanel").classList.remove("open");$("sabBtn").setAttribute("aria-expanded","false");$("sabBtn").focus()}});
+$("sabClose").onclick=()=>{$("sabPanel").classList.remove("open");$("sabBtn").setAttribute("aria-expanded","false");$("sabBtn").focus()};
+function localAnswer(q){
+  const s=q.toLowerCase();
+  const ar=lang==="ar";
+  if(/اسمك|من أنت|من انت|your name|who are you|صابونة|sabouna|من صنع|من طوّر|من طور|who made|who developed|developer|مطور/.test(s))return ar?"أنا صابونة AI 🔴، وصنعني وطوّرني المبرمج مرتضى.":"I'm Sabouna AI 🔴, made and developed by Programmer Mortada (المبرمج مرتضى).";
+  if(/نتيجتي|نتيجة فحصي|درجتي|my result|my score|explain my/.test(s)){
+    if(!S)return ar?"لم تفحص نطاقاً بعد. أدخل نطاقاً بالأعلى واضغط «افحص الآن» ثم اسألني عن نتيجتك.":"You haven't scanned a domain yet. Enter one above, press “Scan now”, then ask me about your result.";
+    const top=S.findings.filter(f=>f.ded>0).sort((a,b)=>b.ded-a.ded).slice(0,3).map(f=>"• "+(ar?f.arT:f.enT)+" (−"+f.ded+")").join("\n");
+    return ar?`نتيجة ${S.domain}: درجة الثقة ${S.score===null?"— (تعذّر الفحص)":S.score+"/100"}، اتساق الانتشار ${S.agreement===null?"—":S.agreement+"%"}، DNSSEC ${S.adAny?"مُتحقَّق ✓":"غير مُتحقَّق ✗"}، CAA ${S.hasCAA?"موجود ✓":"غائب ✗"}، ${S.nsCount} خوادم NS، ${S.allRecs.length} سجلاً فريداً.\nأهم الخصومات:\n${top||"لا خصومات — إعداد ممتاز 🎉"}`:`Result for ${S.domain}: trust score ${S.score===null?"— (scan unavailable)":S.score+"/100"}, propagation agreement ${S.agreement===null?"—":S.agreement+"%"}, DNSSEC ${S.adAny?"validated ✓":"not validated ✗"}, CAA ${S.hasCAA?"present ✓":"missing ✗"}, ${S.nsCount} NS servers, ${S.allRecs.length} unique records.\nTop deductions:\n${top||"None — excellent setup 🎉"}`;
+  }
+  if(/dnssec|caa/.test(s))return ar?"DNSSEC يوقّع إجابات DNS تشفيرياً حتى لا تُزيَّف؛ علم AD يعني أن المحلّل تحقق من التوقيع، وسجل DS عند الأب يكمل سلسلة الثقة. أما CAA فيحدّد أي جهات إصدار شهادات مسموح لها إصدار شهادة لنطاقك، فيقلّل خطر شهادة مزيفة.":"DNSSEC cryptographically signs DNS answers so they can't be forged; the AD flag means the resolver validated the signature, and the DS record at the parent completes the chain of trust. CAA names which certificate authorities may issue for your domain, reducing rogue-certificate risk.";
+  if(/انتشار|propagation|مصفوف|matrix|اتساق|agreement/.test(s))return ar?"الانتشار هو وصول نفس الإجابات إلى كل المحلّلات. نقارن مجموعات سجلات كل نوع بين Cloudflare وGoogle وDNS.SB متجاهلين TTL؛ الاختلاف يعني عادة تغييراً حديثاً لم يكتمل انتشاره أو إجابة قديمة مخزّنة.":"Propagation means every resolver returns the same answers. We compare each type's record set across Cloudflare, Google and DNS.SB ignoring TTL; differences usually mean a recent change still spreading or a stale cached answer.";
+  if(/ttl/.test(s))return ar?"TTL هو مدة تخزين السجل في ذاكرة المحلّلات بالثواني. القصير يسرّع انتشار التعديلات لكنه يزيد الاستعلامات، والطويل عكسه. قبل تغيير مهم اخفض TTL مسبقاً ثم ارفعه بعد الاستقرار.":"TTL is how many seconds resolvers cache a record. Short TTL spreads edits faster but adds queries; long TTL does the opposite. Lower it before an important change, raise it after things settle.";
+  if(/كيف أستخدم|كيف استخدم|طريقة الاستخدام|how do i use|how to use/.test(s))return ar?"1) أدخل نطاقك (مثل example.com) أو اضغط أحد الأمثلة.\n2) اترك أنواع السجلات مختارة واضغط «افحص الآن».\n3) اقرأ لوحة التحكم ومصفوفة الانتشار والنتائج، وصدّر JSON/CSV عند الحاجة. الفحص حي من ثلاثة محلّلات DoH حقيقية.":"1) Enter your domain (e.g. example.com) or tap an example chip.\n2) Leave record types selected and press “Scan now”.\n3) Read the dashboard, propagation matrix and findings; export JSON/CSV if needed. The check is live from three real DoH resolvers.";
+  if(/ما هذا المشروع|ما هو هذا المشروع|عن المشروع|what is this project|about this project/.test(s))return ar?"هذا «استوديو ثقة وانتشار DNS» من المبرمج مرتضى: أداة دفاعية تفحص إعداد DNS حياً عبر ثلاثة محلّلات DoH عامة (Cloudflare/Google/DNS.SB)، تقيس اتساق الانتشار وDNSSEC وCAA وتنوّع NS وTTL، وتعطي درجة ثقة شفافة بخصومات مفسَّرة — مثل أدوات DNSChecker وIntoDNS الأمريكية/الأوروبية، بالعربي.":"This is the DNS Trust & Propagation Studio by Programmer Mortada: a defensive tool that checks DNS live via three public DoH resolvers (Cloudflare/Google/DNS.SB), measuring propagation agreement, DNSSEC, CAA, NS diversity and TTL, with a transparent explained trust score — like US/European DNSChecker/IntoDNS tools, in Arabic.";
+  return null;
+}
+async function askSab(q){
+  if(!q.trim())return;
+  sabMsg(q,true);
+  const local=localAnswer(q);
+  if(local){sabMsg(local);return}
+  const wait=sabMsg(t("thinking"));
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),20000);
+  try{
+    const r=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,body:JSON.stringify({message:q,project:"dns-trust-propagation-studio",lang,history:sabHist.slice(-10)})});
+    sabHist.push({role:"user",content:q});
+    const j=await r.json().catch(()=>({}));
+    const reply=j.reply||j.error||t("unavail");
+    wait.textContent=reply;sabHist.push({role:"assistant",content:reply});
+  }catch(e){wait.textContent=t("unavail")}finally{clearTimeout(to)}
+  $("sabMsgs").scrollTop=$("sabMsgs").scrollHeight;
+}
+$("sabForm").onsubmit=e=>{e.preventDefault();const v=$("sabInput").value;$("sabInput").value="";askSab(v)};
+render();
+</script>
+</body>
+</html>
